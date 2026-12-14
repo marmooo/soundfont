@@ -55,6 +55,31 @@ type ZonePairMods = ModulatorIndexes & {
   generators: GeneratorStore;
 };
 
+// Modulator identity for the SF2 replacement rules: source,
+// destination and amount source (SF2 sections 7.3 and 8.4).
+function modulatorIdentity(modulator: ModulatorList): string {
+  return `${modulator.sourceOper.toValue()}|` +
+    `${modulator.destinationOper}|` +
+    `${modulator.amountSourceOper.toValue()}`;
+}
+
+// Merges base modulators with overrides: a base modulator whose
+// identity also appears in `overrides` is dropped (the override
+// replaces it), then the overrides are appended. Used for
+// local-zone-over-global and instrument-over-default modulator
+// replacement.
+function replaceModulators(
+  base: ModulatorList[],
+  overrides: ModulatorList[],
+): ModulatorList[] {
+  if (overrides.length === 0) return base;
+  const overrideIds = new Set(overrides.map(modulatorIdentity));
+  return [
+    ...base.filter((m) => !overrideIds.has(modulatorIdentity(m))),
+    ...overrides,
+  ];
+}
+
 // SoundFont holds the same fields as ParseResult directly (rather than
 // nesting them under a `.parsed` property), plus the voice-lookup methods
 // below. `parse()` returns this; write() reads these fields back out.
@@ -123,10 +148,13 @@ export class SoundFont implements ParseResult {
     }
     let cached = inner.get(instrumentZone);
     if (!cached) {
+      // SF2 section 8.4: an instrument-zone modulator with the same
+      // source, destination and amount source as a default modulator
+      // replaces the default instead of adding to it. Preset-zone
+      // modulators are relative and always add.
       const modulators = [
-        ...DefaultModulators,
+        ...replaceModulators(DefaultModulators, instrumentZone.modulators),
         ...presetZone.modulators,
-        ...instrumentZone.modulators,
       ];
       const indexes = buildModulatorIndexes(modulators);
       // default + instrument (absolute) + preset (relative), clamped once.
@@ -189,7 +217,7 @@ export class SoundFont implements ParseResult {
           gen.overlay(generators);
           mod = globalModulators.length === 0
             ? modulatorSegments[i]
-            : [...globalModulators, ...modulatorSegments[i]];
+            : replaceModulators(globalModulators, modulatorSegments[i]);
         } else {
           gen = generators;
           mod = modulatorSegments[i];
@@ -237,7 +265,7 @@ export class SoundFont implements ParseResult {
           gen.overlay(generators);
           mod = globalModulators.length === 0
             ? modulatorSegments[i]
-            : [...globalModulators, ...modulatorSegments[i]];
+            : replaceModulators(globalModulators, modulatorSegments[i]);
         } else {
           gen = generators;
           mod = modulatorSegments[i];
