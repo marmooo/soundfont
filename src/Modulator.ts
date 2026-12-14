@@ -49,7 +49,10 @@ export class ModulatorSource {
         } else if (absV >= 1) {
           v = Math.sign(v) * 1;
         } else {
-          const concave = -(20 / 96) * Math.log10(1 - absV);
+          // SF2.01 pictures (p.73): concave reaches 1 at x=1 with the
+          // 400/960 scale (EMU velocity response is quadratic in
+          // amplitude); the spec text's 20/96 is half of that.
+          const concave = -(400 / 960) * Math.log10(1 - absV);
           v = Math.sign(v) * concave;
         }
         break;
@@ -61,7 +64,7 @@ export class ModulatorSource {
         } else if (absV >= 1) {
           v = Math.sign(v) * 1;
         } else {
-          v = Math.sign(v) * (1.0 + (20 / 96) * Math.log10(absV));
+          v = Math.sign(v) * (1.0 + (400 / 960) * Math.log10(absV));
         }
         break;
       }

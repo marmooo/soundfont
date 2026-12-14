@@ -23,3 +23,21 @@ for (let i = 0; i < testData.length; i++) {
   assertEquals(parsed.cc, answer.cc);
   assertEquals(parsed.index, answer.index);
 }
+
+import { assertAlmostEquals } from "@std/assert";
+
+Deno.test("concave map matches the EMU velocity curve", () => {
+  // velocity -> attenuation default source (concave, negative, velocity)
+  const src = ModulatorSource.parse(0x0502);
+  // amount 960: attenuation in centibels is -400 * log10(v / 127),
+  // i.e. amplitude proportional to (v / 127)^2.
+  assertAlmostEquals(960 * src.map(40 / 127), 200.7, 1);
+  assertAlmostEquals(960 * src.map(100 / 127), 41.5, 1);
+  assertAlmostEquals(src.map(1), 0, 1e-9);
+});
+
+Deno.test("convex map uses the same scale", () => {
+  const src = ModulatorSource.parse(0x0802); // convex, positive, velocity
+  assertAlmostEquals(src.map(0.5), 1 + (400 / 960) * Math.log10(0.5), 1e-9);
+  assertAlmostEquals(src.map(1), 1, 1e-9);
+});
