@@ -41,3 +41,23 @@ Deno.test("convex map uses the same scale", () => {
   assertAlmostEquals(src.map(0.5), 1 + (400 / 960) * Math.log10(0.5), 1e-9);
   assertAlmostEquals(src.map(1), 1, 1e-9);
 });
+
+import { DefaultModulators } from "./DefaultModulators.ts";
+
+Deno.test("default velocity -> filterFc is inactive below velocity 64", () => {
+  // SF2 8.4.2: amount source is velocity with a switch curve, so the
+  // -2400 * (1 - v/127) darkening applies only at velocity >= 64.
+  const mod = DefaultModulators.find((m) => m.destinationOper === 8)!;
+  const contribution = (v: number) =>
+    mod.amount * mod.sourceOper.map(v) * mod.amountSourceOper.map(v);
+  assertAlmostEquals(contribution(40 / 127), 0, 1e-9);
+  assertAlmostEquals(contribution(100 / 127), -2400 * (1 - 100 / 127), 1e-6);
+  assertAlmostEquals(contribution(1), 0, 1e-9);
+});
+
+Deno.test("default send modulators use tenths of a percent", () => {
+  const reverb = DefaultModulators.find((m) => m.destinationOper === 16)!;
+  const chorus = DefaultModulators.find((m) => m.destinationOper === 15)!;
+  assertEquals(reverb.amount, 200);
+  assertEquals(chorus.amount, 200);
+});

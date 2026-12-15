@@ -13,7 +13,9 @@ export const DefaultModulators = [
     ModulatorSource.parse(0x0102),
     8,
     -2400,
-    ModulatorSource.parse(0x0),
+    // SF2 8.4.2 amount source: velocity, switch, positive — the
+    // modulator is inactive below velocity 64.
+    ModulatorSource.parse(0x0c02),
     0,
   ),
   new ModulatorList(
@@ -54,14 +56,14 @@ export const DefaultModulators = [
   new ModulatorList(
     ModulatorSource.parse(0x00db),
     16,
-    0.2,
+    200,
     ModulatorSource.parse(0x0),
     0,
   ),
   new ModulatorList(
     ModulatorSource.parse(0x00dd),
     15,
-    0.2,
+    200,
     ModulatorSource.parse(0x0),
     0,
   ),
